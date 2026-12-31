@@ -9,7 +9,10 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
     database_url: str = "sqlite:///./zeuspanel.db"
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,https://localhost,capacitor://localhost,http://127.0.0.1:47821"
+    # "lax" (default, same-site web) or "none" for cross-origin native apps;
+    # "none" forces Secure cookies, so the API must be served over HTTPS.
+    cookie_samesite: str = "lax"
     admin_email: str = "admin@zeuspanel.example.com"
     admin_password: str = "Admin123!ChangeMe"
     admin_name: str = "Zeus Admin"

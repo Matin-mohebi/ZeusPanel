@@ -15,13 +15,25 @@ def create_session(db: Session, user_id: int, user_agent: str = "", ip_address: 
     session = AuthSession(id=str(uuid.uuid4()), user_id=user_id, refresh_token_hash=hash_token(raw), user_agent=user_agent[:300], ip_address=ip_address[:64], expires_at=utcnow() + timedelta(days=settings.refresh_token_expire_days))
     db.add(session); return session, raw
 
+def _cookie_flags():
+    settings = get_settings()
+    samesite = settings.cookie_samesite.lower()
+    if samesite not in ("lax", "strict", "none"):
+        samesite = "lax"
+    # SameSite=None cookies are only accepted by browsers/webviews when Secure.
+    secure = settings.environment == "production" or samesite == "none"
+    return samesite, secure
+
 def set_refresh_cookie(response: Response, raw: str):
     settings = get_settings()
-    response.set_cookie(COOKIE_NAME, raw, max_age=settings.refresh_token_expire_days * 86400, httponly=True, secure=settings.environment == "production", samesite="lax", path=COOKIE_PATH)
-    response.set_cookie("zeus_session", "1", max_age=settings.refresh_token_expire_days * 86400, httponly=False, secure=settings.environment == "production", samesite="lax", path="/")
+    samesite, secure = _cookie_flags()
+    response.set_cookie(COOKIE_NAME, raw, max_age=settings.refresh_token_expire_days * 86400, httponly=True, secure=secure, samesite=samesite, path=COOKIE_PATH)
+    response.set_cookie("zeus_session", "1", max_age=settings.refresh_token_expire_days * 86400, httponly=False, secure=secure, samesite=samesite, path="/")
 
 def clear_refresh_cookie(response: Response):
-    response.delete_cookie(COOKIE_NAME, path=COOKIE_PATH); response.delete_cookie("zeus_session", path="/")
+    samesite, secure = _cookie_flags()
+    response.delete_cookie(COOKIE_NAME, path=COOKIE_PATH, samesite=samesite, secure=secure, httponly=True)
+    response.delete_cookie("zeus_session", path="/", samesite=samesite, secure=secure)
 
 def token_matches(stored: datetime, now: datetime) -> bool:
     if stored.tzinfo is None: stored = stored.replace(tzinfo=timezone.utc)

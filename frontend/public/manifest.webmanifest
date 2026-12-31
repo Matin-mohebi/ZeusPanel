@@ -1,1 +1,24 @@
-{"name":"ZeusPanel","short_name":"ZeusPanel","start_url":"/","display":"standalone","background_color":"#161818","theme_color":"#12141f","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "name": "ZeusPanel \u2014 Power Beyond Management",
+  "short_name": "ZeusPanel",
+  "description": "Bilingual (EN/FA) admin dashboard for users, products, orders and reports.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#161818",
+  "theme_color": "#12141f",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

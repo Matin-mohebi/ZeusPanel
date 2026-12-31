@@ -26,13 +26,43 @@ A production-minded, open-source admin dashboard with a decoupled **React + Type
 | Reports | Date-range filtering, revenue/order/user/AOV metrics, charts, top products and CSV export |
 | Settings | Profile, password, dark/light theme, English/Persian language, sessions, persisted system-wide policy |
 
+## Downloads — Web, Android & Windows installers
+
+All three builds are produced on GitHub-hosted runners by
+[`.github/workflows/release.yml`](.github/workflows/release.yml):
+
+| Platform | File | How to install |
+|---|---|---|
+| Web (PWA) | `zeuspanel-web.zip` | Unzip and serve the folder with any static host / nginx; installable from the browser as a PWA |
+| Android | `ZeusPanel-android-debug.apk` | Copy to the phone and install (debug-signed, not Play-Store signed; allow "install unknown apps") |
+| Windows | `ZeusPanel-Setup-<version>.exe` | Run the NSIS installer (unsigned; if SmartScreen warns, choose "More info → Run anyway") |
+
+**Get the files:** open the repository's **Actions** tab → **Release installers
+(Web / Android / Windows)** → **Run workflow** (optionally enter your API URL to
+bake it in), wait for the three jobs, then download the artifacts from the run
+page. Pushing a version tag such as `v1.1.0` additionally publishes the same
+files under **Releases**.
+
+**First launch (Android/Windows):** the apps are clients — they need a running
+ZeusPanel backend. On the login screen open **Server** and enter your server
+address (e.g. `https://panel.example.com`); it is stored on the device. For a
+cross-origin HTTPS API, set `COOKIE_SAMESITE=none` on the backend so the
+rotating refresh cookie is sent from the apps (the native app origins
+`https://localhost`, `capacitor://localhost` and `http://127.0.0.1:47821` are
+in the default `CORS_ORIGINS`). With plain-HTTP/LAN APIs, login works but the
+session may not refresh after the access token expires — use HTTPS in production.
+
+Local packaging: `cd frontend && npm run android:apk` (needs JDK 17 + Android
+SDK) or `npm run dist:win` (on Windows). Press **Ctrl/⌘+K** anywhere in the
+app for the command palette (page jump + live search).
+
 ## Screenshots
 | Dark dashboard | Persian · Light mode (RTL) |
 |---|---|
 | ![ZeusPanel dark dashboard](https://www.kimi.ai/apiv2-files/sign-obj/kimi-fs%2Ffiles%2Fblob%2F326fff2787a741894c6442f4166cc876e07b8f6bb17e73bd66640fbe0be7d36e?filename=02-dashboard-dark.png&sig=cSHs1XxpGBlACtLpbGYtnlRQPK3BYzxNVtQzzmi8HD8=&t=o) | ![ZeusPanel Persian RTL](https://www.kimi.ai/apiv2-files/sign-obj/kimi-fs%2Ffiles%2Fblob%2F5847e595284080829e1fd74967a4890f802b11e94809683877c00bda26eade5e?filename=05-dashboard-fa-light.png&sig=0pV23ruQn59Dnrlxdyv4LOswmBb84kZpzLddjMvd8-A=&t=o) |
 
 ## Tech stack
-**Frontend:** React 18, TypeScript 5 (strict), Vite 6, Tailwind CSS 3, Recharts 3, Lucide Icons, Vitest, PWA manifest/service worker.  
+**Frontend:** React 18, TypeScript 5 (strict), Vite 6, Tailwind CSS 3, Recharts 3, Lucide Icons, Vitest, PWA manifest/service worker, Capacitor 7 (Android) and Electron 33 + electron-builder NSIS (Windows).  
 **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, Pydantic v2, Alembic, PyJWT, pwdlib (Argon2id).  
 **Database:** SQLite for local development/tests; PostgreSQL 17 (via `psycopg` 3) for production.
 
@@ -95,8 +125,10 @@ cd backend && pytest -q
 cd frontend && npx vitest run && npm run build
 ```
 
-## CI activation
-`docs/github-actions-ci.yml` is the ready GitHub Actions workflow. To activate it, move it to `.github/workflows/ci.yml` in a local git push or via the GitHub web editor (requires the OAuth `workflow` scope).
+## CI & releases
+`.github/workflows/ci.yml` runs backend pytest and frontend tests/build on
+every push to `main` and on pull requests. `.github/workflows/release.yml`
+builds the Web/Android/Windows installers (see Downloads above).
 
 ## Documentation
 - [Architecture & ADRs](docs/ARCHITECTURE.md)
@@ -107,6 +139,9 @@ cd frontend && npx vitest run && npm run build
 
 ### راهنمای سریع فارسی
 پس از اجرای Backend و Frontend و باز کردن `http://localhost:5173`، با ایمیل `admin@zeuspanel.example.com` و رمز تعیین‌شده در `backend/.env` وارد شوید. با آیکون زبان در نوار بالا، رابط به فارسی و **راست‌چین (RTL)** تغییر می‌کند و داده‌ها مستقیماً از API و دیتابیس خوانده می‌شوند. برای اطلاعات نمونه در دیتابیس، دستور `python -m app.seed` را در پوشهٔ `backend` اجرا کنید.
+
+### دانلود نسخه‌های نصبی (وب، اندروید، ویندوز)
+از تب **Actions** ریپو، ورک‌فلوی **Release installers** را با **Run workflow** اجرا کنید؛ بعد از پایان هر سه جاب، فایل‌ها را از همان صفحه دانلود کنید: `zeuspanel-web.zip` برای وب، `ZeusPanel-android-debug.apk` برای اندروید و `ZeusPanel-Setup-*.exe` برای ویندوز. با پوش تگ نسخه (مثل `v1.1.0`) همین فایل‌ها در **Releases** هم منتشر می‌شوند. در اولین اجرای اپ اندروید/ویندوز، در صفحه ورود بخش **سرور** را باز و آدرس سرور خودتان را وارد کنید. میانبر **Ctrl+K** هم پالت فرمان (پرش به صفحه‌ها و جستجوی زنده) را باز می‌کند.
 
 ## License
 Released under the [MIT License](LICENSE).

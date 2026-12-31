@@ -29,3 +29,10 @@ playwright-report/
 .idea/
 .vscode/
 .DS_Store
+
+# Native shells (generated in CI / locally)
+frontend/android/
+frontend/release/
+frontend/dist-electron/
+*.apk
+*.aab

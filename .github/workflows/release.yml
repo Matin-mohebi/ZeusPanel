@@ -1,0 +1,124 @@
+name: Release installers (Web / Android / Windows)
+
+# Builds all three deliverables on GitHub-hosted runners:
+#   Web     -> zeuspanel-web.zip          (static PWA build, serve anywhere)
+#   Android -> ZeusPanel-android-debug.apk (debug-signed, installable as-is)
+#   Windows -> ZeusPanel-Setup-<version>.exe (NSIS, unsigned)
+# Run it manually from the Actions tab, or push a version tag (v1.1.0) to
+# also publish the files as GitHub Release assets.
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "API base URL baked into the apps (e.g. https://panel.example.com/api/v1). Leave empty to set the server address on the login screen."
+        required: false
+        default: ""
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  VITE_API_URL: ${{ inputs.api_url || '' }}
+
+jobs:
+  web:
+    name: Web (PWA zip)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: cd dist && zip -r ../zeuspanel-web.zip . && cd ..
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zeuspanel-web
+          path: frontend/zeuspanel-web.zip
+          if-no-files-found: error
+
+  android:
+    name: Android (APK)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      # The Android project is generated here (not committed) so the repo
+      # stays free of binary Gradle wrapper files.
+      - run: npx cap add android
+      - run: npx cap sync android
+      - name: Build debug APK (installable, not Play-Store signed)
+        run: cd android && ./gradlew assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk ZeusPanel-android-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zeuspanel-android
+          path: frontend/ZeusPanel-android-debug.apk
+          if-no-files-found: error
+
+  windows:
+    name: Windows (NSIS installer)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Build Windows installer (unsigned; SmartScreen may warn)
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zeuspanel-windows
+          path: frontend/release/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [web, android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
+          body: |
+            ZeusPanel installers for Web, Android and Windows.
+
+            - **Web:** unzip `zeuspanel-web.zip` and serve it (PWA, installable from the browser).
+            - **Android:** install `ZeusPanel-android-debug.apk` (debug-signed; allow "install unknown apps").
+            - **Windows:** run `ZeusPanel-Setup-*.exe` (unsigned; choose "More info → Run anyway" if SmartScreen warns).
+
+            On first launch of the Android/Windows app, open **Server** on the login screen and enter your ZeusPanel server address.

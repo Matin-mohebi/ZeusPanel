@@ -1,20 +1,27 @@
-name: Release installers (Web / Android / Windows)
+name: Release installers (Web / Android / iPhone / Windows / macOS / Linux)
 
-# Builds all three deliverables on GitHub-hosted runners:
-#   Web     -> zeuspanel-web.zip          (static PWA build, serve anywhere)
+# Builds every platform deliverable on GitHub-hosted runners:
+#   Web     -> zeuspanel-web.zip          (static PWA; iPhone: Add to Home Screen)
 #   Android -> ZeusPanel-android-debug.apk (debug-signed, installable as-is)
 #   Windows -> ZeusPanel-Setup-<version>.exe (NSIS, unsigned)
-# Run it manually from the Actions tab, or push a version tag (v1.1.0) to
+#   macOS   -> ZeusPanel-<version>-{arm64,x64}.dmg (unsigned; right-click > Open)
+#   Linux   -> ZeusPanel-<version>-x86_64.AppImage + .deb
+#   iOS     -> Capacitor project checked with an unsigned simulator build.
+#              A native IPA for real iPhones needs Apple signing/TestFlight;
+#              the PWA is the no-developer-account install path.
+# Run it manually from the Actions tab, or push a version tag (v1.2.0) to
 # also publish the files as GitHub Release assets.
 on:
   workflow_dispatch:
     inputs:
       api_url:
-        description: "API base URL baked into the apps (e.g. https://panel.example.com/api/v1). Leave empty to set the server address on the login screen."
+        description: "Optional remote API base URL baked into the apps (e.g. https://panel.example.com/api/v1). Leave empty: installed apps default to on-device Local Server Mode."
         required: false
         default: ""
   push:
+    branches: [main]
     tags: ["v*"]
+    paths-ignore: ["**.md"]
 
 permissions:
   contents: write
@@ -40,10 +47,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: cd dist && zip -r ../zeuspanel-web.zip . && cd ..
+      - run: sha256sum zeuspanel-web.zip > zeuspanel-web.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: zeuspanel-web
-          path: frontend/zeuspanel-web.zip
+          path: |
+            frontend/zeuspanel-web.zip
+            frontend/zeuspanel-web.zip.sha256
           if-no-files-found: error
 
   android:
@@ -72,10 +82,13 @@ jobs:
       - name: Build debug APK (installable, not Play-Store signed)
         run: cd android && ./gradlew assembleDebug --no-daemon
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk ZeusPanel-android-debug.apk
+      - run: sha256sum ZeusPanel-android-debug.apk > ZeusPanel-android-debug.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: zeuspanel-android
-          path: frontend/ZeusPanel-android-debug.apk
+          path: |
+            frontend/ZeusPanel-android-debug.apk
+            frontend/ZeusPanel-android-debug.apk.sha256
           if-no-files-found: error
 
   windows:
@@ -94,16 +107,120 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Build Windows installer (unsigned; SmartScreen may warn)
         run: npm run dist:win
+      - name: SHA256 checksum
+        shell: pwsh
+        run: |
+          Get-ChildItem release/*.exe | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)" | Out-File -Encoding ascii "release/$($_.Name).sha256"
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: zeuspanel-windows
-          path: frontend/release/*.exe
+          path: |
+            frontend/release/*.exe
+            frontend/release/*.exe.sha256
           if-no-files-found: error
+
+  macos:
+    name: macOS (DMG arm64 + x64)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Build macOS DMGs (unsigned; right-click > Open on first launch)
+        run: npm run dist:mac
+      - name: SHA256 checksums
+        run: cd release && for f in *.dmg; do shasum -a 256 "$f" > "$f.sha256"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zeuspanel-macos
+          path: |
+            frontend/release/*.dmg
+            frontend/release/*.dmg.sha256
+          if-no-files-found: error
+
+  linux:
+    name: Linux (AppImage + deb)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Build Linux AppImage + deb
+        run: npm run dist:linux
+      - name: SHA256 checksums
+        run: cd release && for f in *.AppImage *.deb; do sha256sum "$f" > "$f.sha256"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zeuspanel-linux
+          path: |
+            frontend/release/*.AppImage
+            frontend/release/*.deb
+            frontend/release/*.sha256
+          if-no-files-found: error
+
+  ios:
+    # Native iOS project check. This produces an unsigned simulator build
+    # only: installing on a real iPhone requires Apple signing (paid Apple
+    # Developer account + TestFlight, or sideloading). The supported
+    # no-account install on iPhone is the PWA (Add to Home Screen).
+    name: iOS (Capacitor, unsigned simulator check)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      # The iOS project is generated here (not committed), like Android.
+      - run: npx cap add ios
+      - run: npx cap sync ios
+      - name: Unsigned simulator build (project check, not an installable IPA)
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
+            -sdk iphonesimulator -configuration Debug \
+            -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator app (check artifact only)
+        run: |
+          cd ios/build/Build/Products/Debug-iphonesimulator
+          zip -r "$GITHUB_WORKSPACE/frontend/ZeusPanel-ios-simulator-unsigned.zip" App.app
+          cd "$GITHUB_WORKSPACE/frontend"
+          shasum -a 256 ZeusPanel-ios-simulator-unsigned.zip > ZeusPanel-ios-simulator-unsigned.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zeuspanel-ios-simulator-check
+          path: |
+            frontend/ZeusPanel-ios-simulator-unsigned.zip
+            frontend/ZeusPanel-ios-simulator-unsigned.zip.sha256
+          if-no-files-found: error
+
 
   release:
     name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [web, android, windows]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    needs: [web, android, windows, macos, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -112,13 +229,19 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.2.0' }}
           files: artifacts/*
           generate_release_notes: true
           body: |
-            ZeusPanel installers for Web, Android and Windows.
+            ZeusPanel installers for Web, Android, iPhone (PWA), Windows, macOS and Linux.
 
             - **Web:** unzip `zeuspanel-web.zip` and serve it (PWA, installable from the browser).
             - **Android:** install `ZeusPanel-android-debug.apk` (debug-signed; allow "install unknown apps").
             - **Windows:** run `ZeusPanel-Setup-*.exe` (unsigned; choose "More info → Run anyway" if SmartScreen warns).
+            - **macOS:** open `ZeusPanel-*-arm64.dmg` (Apple Silicon) or `ZeusPanel-*-x64.dmg` (Intel), drag to Applications (unsigned; right-click → Open on first launch).
+            - **Linux:** run the `.AppImage` (`chmod +x` first) or install the `.deb`.
+            - **iPhone:** open the web build in Safari → Share → **Add to Home Screen** (full PWA, local server mode included). A native IPA needs Apple signing/TestFlight, so none is attached.
 
-            On first launch of the Android/Windows app, open **Server** on the login screen and enter your ZeusPanel server address.
+            **Local Server Mode (new in v1.2.0):** the installed Android/Windows/macOS/Linux apps (and the iPhone PWA) run their server on the device itself — no backend and no server address needed. On first launch, create your admin account (the first account becomes admin). A remote ZeusPanel server remains available under **Server mode → Remote server** on the login screen.
+
+            Verify downloads with the included `.sha256` checksum files.

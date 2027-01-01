@@ -36,3 +36,8 @@ frontend/release/
 frontend/dist-electron/
 *.apk
 *.aab
+frontend/ios/
+*.ipa
+*.dmg
+*.AppImage
+*.deb

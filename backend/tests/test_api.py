@@ -61,3 +61,10 @@ def test_admin_user_crud_and_activation_rules(client, admin_headers):
     assert created.status_code == 201; uid = created.json()["id"]
     assert client.patch(f"/api/v1/users/{uid}", json={"role": "manager", "is_active": False}, headers=admin_headers).status_code == 200
     assert client.delete(f"/api/v1/users/{uid}", headers=admin_headers).status_code == 204
+
+def test_activities_history(client, admin_headers):
+    r = client.get("/api/v1/activities", headers=admin_headers)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["total"] >= 1 and body["items"][0]["action"]
+    assert client.get("/api/v1/activities").status_code == 401

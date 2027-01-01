@@ -1,7 +1,7 @@
 {
   "name": "zeuspanel-frontend",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
@@ -13,7 +13,11 @@
     "android:apk": "npm run build && (test -d android || npx cap add android) && npx cap sync android && cd android && ./gradlew assembleDebug",
     "electron:dev": "npm run build && electron .",
     "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
-    "dist:win:dir": "npm run build && electron-builder --win dir --x64 --publish never"
+    "dist:win:dir": "npm run build && electron-builder --win dir --x64 --publish never",
+    "cap:sync:ios": "npm run build && (test -d ios || npx cap add ios) && npx cap sync ios",
+    "cap:sync:android": "npm run build && (test -d android || npx cap add android) && npx cap sync android",
+    "dist:mac": "npm run build && electron-builder --mac dmg --arm64 --x64 --publish never",
+    "dist:linux": "npm run build && electron-builder --linux AppImage deb --x64 --publish never"
   },
   "dependencies": {
     "@capacitor/core": "^7.6.11",
@@ -21,6 +25,7 @@
     "@fontsource-variable/vazirmatn": "^5.1.0",
     "@fontsource/jetbrains-mono": "^5.1.0",
     "lucide-react": "^0.468.0",
+    "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.28.0",
@@ -29,7 +34,9 @@
   "devDependencies": {
     "@capacitor/android": "^7.6.11",
     "@capacitor/cli": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
     "@testing-library/react": "^16.1.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
@@ -43,7 +50,7 @@
     "vite": "^6.0.3",
     "vitest": "^2.1.8"
   },
-  "description": "ZeusPanel — bilingual admin dashboard (Web, Android, Windows)",
+  "description": "ZeusPanel \u2014 bilingual admin dashboard (Web, Android, iPhone, Windows, macOS, Linux)",
   "build": {
     "appId": "com.zeuspanel.app",
     "productName": "ZeusPanel",
@@ -73,7 +80,44 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "ZeusPanel"
-    }
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.business",
+      "artifactName": "ZeusPanel-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "ZeusPanel ${version}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Office",
+      "artifactName": "ZeusPanel-${version}-${arch}.${ext}",
+      "maintainer": "Matin Mohebi"
+    },
+    "icon": "public/icon-512.png"
   },
-  "author": "Matin Mohebi"
+  "author": "Matin Mohebi",
+  "homepage": "https://github.com/Matin-mohebi/ZeusPanel"
 }

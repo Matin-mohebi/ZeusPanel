@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CornerDownLeft, Search } from 'lucide-react'
-import { usePrefs } from '../contexts/AppContext'
+import { useAuth, usePrefs } from '../contexts/AppContext'
 import { useDebounced } from '../hooks/useAsync'
-import { api } from '../services/api'
+import { api, downloadLocalBackup, isLocalMode } from '../services/api'
 import { filterPaletteItems, type PaletteItem } from '../utils/commandPalette'
 
 export default function CommandPalette({ open, onClose, navItems }: { open: boolean; onClose: () => void; navItems: PaletteItem[] }) {
-  const { t } = usePrefs(); const nav = useNavigate()
+  const { t, lang, setLang, theme, setTheme } = usePrefs(); const { can } = useAuth(); const nav = useNavigate()
   const [q, setQ] = useState(''); const dq = useDebounced(q)
   const [remote, setRemote] = useState<PaletteItem[]>([]); const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -20,14 +20,22 @@ export default function CommandPalette({ open, onClose, navItems }: { open: bool
       .catch(() => { if (!cancelled) setRemote([]) })
     return () => { cancelled = true }
   }, [dq, open])
+  const actions = useMemo<PaletteItem[]>(() => [
+    ...(can('products:write') ? [{ id: 'act-new-product', title: t('newProduct'), path: '/products?new=1', keywords: 'create add product' }] : []),
+    ...(can('orders:write') ? [{ id: 'act-new-order', title: t('newOrder'), path: '/orders?new=1', keywords: 'create add order' }] : []),
+    ...(can('users:write') ? [{ id: 'act-new-user', title: t('newUser'), path: '/users?new=1', keywords: 'create add user' }] : []),
+    { id: 'act-theme', title: t('toggleTheme'), path: '#theme', keywords: 'dark light theme', action: () => setTheme(theme === 'dark' ? 'light' : 'dark') },
+    { id: 'act-lang', title: t('toggleLanguage'), path: '#language', keywords: 'english persian farsi language', action: () => setLang(lang === 'en' ? 'fa' : 'en') },
+    ...(isLocalMode() ? [{ id: 'act-backup', title: t('downloadBackup'), path: '#backup', keywords: 'backup export local', action: () => downloadLocalBackup() }] : []),
+  ], [can, t, theme, setTheme, lang, setLang])
   const items = useMemo(() => {
-    const local = filterPaletteItems(navItems, q)
+    const local = filterPaletteItems([...actions, ...navItems], q)
     const seen = new Set(local.map(i => i.path))
     return [...local, ...remote.filter(i => !seen.has(i.path))].slice(0, 9)
-  }, [navItems, q, remote])
+  }, [actions, navItems, q, remote])
   useEffect(() => { setActive(0) }, [q, remote])
   if (!open) return null
-  const choose = (item?: PaletteItem) => { if (!item) return; onClose(); nav(item.path) }
+  const choose = (item?: PaletteItem) => { if (!item) return; onClose(); if (item.action) item.action(); else nav(item.path) }
   return <div className="overlay !items-start pt-[12dvh]" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
     <div className="modal" role="dialog" aria-modal="true" aria-label={t('commandPalette')}>
       <div className="flex items-center gap-2 px-4 border-b divider">

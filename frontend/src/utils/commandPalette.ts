@@ -1,4 +1,4 @@
-export interface PaletteItem { id: string; title: string; subtitle?: string; path: string; keywords?: string }
+export interface PaletteItem { id: string; title: string; subtitle?: string; path: string; keywords?: string; action?: () => void }
 
 /** Case-insensitive subsequence match so "usr" finds "Users" and Persian
  *  substrings match directly. Returns a score (higher is better) or -1. */

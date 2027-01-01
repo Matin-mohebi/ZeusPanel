@@ -2,14 +2,15 @@
 
 > **Power Beyond Management**
 
-A production-minded, open-source admin dashboard with a decoupled **React + TypeScript + Vite** frontend and a **FastAPI + SQLAlchemy + PostgreSQL/SQLite** REST backend.
+A production-minded, open-source admin dashboard with a decoupled **React + TypeScript + Vite** frontend and a **FastAPI + SQLAlchemy + PostgreSQL/SQLite** REST backend. **New in v1.2.0 — Local Server Mode:** the installed apps run their server **on the device itself** (phone, iPhone PWA, Windows, Mac or Linux computer), so no backend and no server address are needed. A remote server remains available as an option.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Python](https://img.shields.io/badge/Python-3.12-3776ab)](backend) [![React](https://img.shields.io/badge/React-18-61dafb)](frontend)
 
 ![ZeusPanel dark dashboard](https://www.kimi.ai/apiv2-files/sign-obj/kimi-fs%2Ffiles%2Fblob%2F326fff2787a741894c6442f4166cc876e07b8f6bb17e73bd66640fbe0be7d36e?filename=02-dashboard-dark.png&sig=cSHs1XxpGBlACtLpbGYtnlRQPK3BYzxNVtQzzmi8HD8=&t=o)
 
 ## Why ZeusPanel
-- **Real data only:** dashboard and report figures are calculated from live SQL aggregates. Demo rows are optional and inserted into the same database tables.
+- **Device-as-server:** Android, iPhone (PWA), Windows, macOS and Linux builds embed a full local engine (auth, RBAC, CRUD, orders with stock-safe cancel/restore, reports, notifications, search) persisted on-device. First account created becomes admin; no default password.
+- **Real data only:** dashboard and report figures are calculated from live aggregates (SQL remotely, the local engine on-device). Demo rows are optional, clearly labelled, and inserted into the same tables.
 - **Bilingual by design:** complete English and Persian dictionaries, automatic `LTR`/`RTL` document direction, logical CSS properties and self-hosted fonts.
 - **Security first:** Argon2id password hashing, short-lived JWT access tokens, rotating `HttpOnly` refresh sessions, per-device revocation, single-use password-reset tokens, role-based permissions, rate limiting and security headers.
 - **No decorative controls:** every button, filter, modal, export and navigation item performs a real action against the API.
@@ -17,44 +18,63 @@ A production-minded, open-source admin dashboard with a decoupled **React + Type
 ## Feature map
 | Module | Capabilities |
 |---|---|
-| Dashboard | Users, orders, products and revenue KPIs; 7/14/30-day revenue/order chart; user growth; status breakdown; activity feed; low-stock alerts |
+| Dashboard | KPI cards with sparklines + trend, 7/14/30-day revenue/order charts, user growth, order-status funnel, low-stock alerts, top customers, revenue by category |
 | Users | Search, role/status filter, pagination, create/edit/delete, active toggle, roles (`admin`, `manager`, `viewer`) |
-| Products | CRUD, SKU normalization, category create/delete, price/stock/status management, low-stock highlighting |
-| Orders | Search/filter, server-priced order creation, itemized detail drawer, fulfillment status, stock-safe cancellation/restoration |
+| Products | CRUD, SKU normalization, categories, duplicate, quick stock +/−, sorting, CSV export + validated CSV import |
+| Orders | Search/filter/sort, server-priced creation, itemized detail, printable invoice, fulfillment status, stock-safe cancellation/restoration |
 | Authentication | Registration, login/logout, forgot/reset password, password change, active sessions, private routes and RBAC |
-| Notifications | Order, user and system alerts, unread count, read/unread filter, mark one/all read, delete and deep-link navigation |
+| Notifications | Alerts with unread count, read/unread filter, bulk select mark-read/delete, deep-link navigation |
 | Reports | Date-range filtering, revenue/order/user/AOV metrics, charts, top products and CSV export |
-| Settings | Profile, password, dark/light theme, English/Persian language, sessions, persisted system-wide policy |
+| Settings | Profile, password, theme + accent colors, English/Persian, sessions, system policy, local backup export/import, QR/share-link config transfer |
+| Activity | Searchable audit history of sign-ins and changes (local engine and backend `/activities`) |
+| Command palette | Ctrl/⌘+K: page jump, live search, create product/order/user, theme/language toggle, local backup; `?` shows shortcut help |
 
-## Downloads — Web, Android & Windows installers
+## Downloads — install on everything
 
-All three builds are produced on GitHub-hosted runners by
-[`.github/workflows/release.yml`](.github/workflows/release.yml):
+All builds are produced on GitHub-hosted runners by
+[`.github/workflows/release.yml`](.github/workflows/release.yml), each with a
+`.sha256` checksum file. **Local Server Mode is the default in every
+installed app**: first launch asks you to create your admin account (the
+first account becomes admin; there is no default password), optionally with
+clearly-labelled demo data. Your data stays on that device; move it between
+devices with **Settings → Data & backup** (JSON export/import, same format
+everywhere) and transfer server/appearance configuration with the QR code /
+share link there. To use a hosted backend instead, choose **Server mode →
+Remote server** on the login screen and enter its address.
 
 | Platform | File | How to install |
 |---|---|---|
-| Web (PWA) | `zeuspanel-web.zip` | Unzip and serve the folder with any static host / nginx; installable from the browser as a PWA |
 | Android | `ZeusPanel-android-debug.apk` | Copy to the phone and install (debug-signed, not Play-Store signed; allow "install unknown apps") |
+| iPhone / iPad | Web build (PWA) | Open the served web build in **Safari → Share → Add to Home Screen**. Full app incl. Local Server Mode, no Apple Developer account needed |
+| iPhone (native) | — | A native IPA requires Apple signing (paid Apple Developer account + TestFlight, or sideloading), so no freely-installable IPA is published. CI builds/checks the Capacitor iOS project with an unsigned simulator build; with a developer account, `npm run cap:sync:ios` + Xcode produces a signed build |
 | Windows | `ZeusPanel-Setup-<version>.exe` | Run the NSIS installer (unsigned; if SmartScreen warns, choose "More info → Run anyway") |
+| macOS | `ZeusPanel-<version>-arm64.dmg` / `-x64.dmg` | Open the DMG for your chip (Apple Silicon / Intel), drag to Applications (unsigned; right-click → Open on first launch) |
+| Linux | `ZeusPanel-<version>-x86_64.AppImage` / `.deb` | `chmod +x` the AppImage and run it, or install the `.deb` |
+| Web (PWA) | `zeuspanel-web.zip` | Unzip and serve the folder with any static host / nginx; installable from the browser as a PWA |
 
-**Get the files:** open the repository's **Actions** tab → **Release installers
-(Web / Android / Windows)** → **Run workflow** (optionally enter your API URL to
-bake it in), wait for the three jobs, then download the artifacts from the run
-page. Pushing a version tag such as `v1.1.0` additionally publishes the same
-files under **Releases**.
+**Get the files:** open the repository's **Actions** tab → **Release installers**
+→ **Run workflow**, wait for the jobs, then download the artifacts from the
+run page. Pushing a version tag such as `v1.2.0` additionally publishes the
+same files (with checksums) under **Releases**.
 
-**First launch (Android/Windows):** the apps are clients — they need a running
-ZeusPanel backend. On the login screen open **Server** and enter your server
-address (e.g. `https://panel.example.com`); it is stored on the device. For a
-cross-origin HTTPS API, set `COOKIE_SAMESITE=none` on the backend so the
-rotating refresh cookie is sent from the apps (the native app origins
-`https://localhost`, `capacitor://localhost` and `http://127.0.0.1:47821` are
-in the default `CORS_ORIGINS`). With plain-HTTP/LAN APIs, login works but the
-session may not refresh after the access token expires — use HTTPS in production.
+**Remote mode notes:** for a cross-origin HTTPS API, set
+`COOKIE_SAMESITE=none` on the backend so the rotating refresh cookie is sent
+from the apps (the native app origins `https://localhost`,
+`capacitor://localhost` and `http://127.0.0.1:47821` are in the default
+`CORS_ORIGINS`). With plain-HTTP/LAN APIs, login works but the session may
+not refresh after the access token expires — use HTTPS in production.
 
-Local packaging: `cd frontend && npm run android:apk` (needs JDK 17 + Android
-SDK) or `npm run dist:win` (on Windows). Press **Ctrl/⌘+K** anywhere in the
-app for the command palette (page jump + live search).
+**Local-mode security, honestly:** passwords are salted PBKDF2-HMAC-SHA-256
+hashes and tokens are stored hashed, but the database lives in the app's
+on-device storage — anyone with unlocked access to the device/profile can
+read or tamper with it, and password reset shows its token on-device (no
+mail server). Backup files contain password hashes; keep them private. For
+shared/team use, run the backend and use Remote server mode.
+
+Local packaging: `cd frontend && npm run android:apk` (JDK 17 + Android SDK),
+`npm run cap:sync:ios` (macOS + Xcode), `npm run dist:win` (Windows),
+`npm run dist:mac` (macOS), `npm run dist:linux` (Linux). Press **Ctrl/⌘+K**
+anywhere in the app for the command palette, `?` for shortcut help.
 
 ## Screenshots
 | Dark dashboard | Persian · Light mode (RTL) |
@@ -62,7 +82,7 @@ app for the command palette (page jump + live search).
 | ![ZeusPanel dark dashboard](https://www.kimi.ai/apiv2-files/sign-obj/kimi-fs%2Ffiles%2Fblob%2F326fff2787a741894c6442f4166cc876e07b8f6bb17e73bd66640fbe0be7d36e?filename=02-dashboard-dark.png&sig=cSHs1XxpGBlACtLpbGYtnlRQPK3BYzxNVtQzzmi8HD8=&t=o) | ![ZeusPanel Persian RTL](https://www.kimi.ai/apiv2-files/sign-obj/kimi-fs%2Ffiles%2Fblob%2F5847e595284080829e1fd74967a4890f802b11e94809683877c00bda26eade5e?filename=05-dashboard-fa-light.png&sig=0pV23ruQn59Dnrlxdyv4LOswmBb84kZpzLddjMvd8-A=&t=o) |
 
 ## Tech stack
-**Frontend:** React 18, TypeScript 5 (strict), Vite 6, Tailwind CSS 3, Recharts 3, Lucide Icons, Vitest, PWA manifest/service worker, Capacitor 7 (Android) and Electron 33 + electron-builder NSIS (Windows).  
+**Frontend:** React 18, TypeScript 5 (strict), Vite 6, Tailwind CSS 3, Recharts 3, Lucide Icons, Vitest, PWA manifest/service worker, Capacitor 7 (Android + iOS) and Electron 33 + electron-builder (Windows NSIS, macOS DMG arm64/x64, Linux AppImage/deb), embedded TypeScript local-server engine with on-device persistence.  
 **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, Pydantic v2, Alembic, PyJWT, pwdlib (Argon2id).  
 **Database:** SQLite for local development/tests; PostgreSQL 17 (via `psycopg` 3) for production.
 
@@ -138,10 +158,21 @@ builds the Web/Android/Windows installers (see Downloads above).
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 
 ### راهنمای سریع فارسی
-پس از اجرای Backend و Frontend و باز کردن `http://localhost:5173`، با ایمیل `admin@zeuspanel.example.com` و رمز تعیین‌شده در `backend/.env` وارد شوید. با آیکون زبان در نوار بالا، رابط به فارسی و **راست‌چین (RTL)** تغییر می‌کند و داده‌ها مستقیماً از API و دیتابیس خوانده می‌شوند. برای اطلاعات نمونه در دیتابیس، دستور `python -m app.seed` را در پوشهٔ `backend` اجرا کنید.
+**حالت سرور محلی (جدید در نسخهٔ ۱.۲):** اپ نصب‌شده روی اندروید، آیفون (PWA)، ویندوز، مک و لینوکس سرورش را روی خودِ دستگاه اجرا می‌کند؛ نه بک‌اند لازم است نه آدرس سرور. در اولین اجرا حساب مدیر را خودت می‌سازی (اولین حساب، ادمین می‌شود و رمز پیش‌فرضی وجود ندارد) و در صورت تمایل دادهٔ نمونهٔ مشخص‌شده اضافه می‌شود. برای جابه‌جایی داده بین گوشی و کامپیوتر از **تنظیمات ← داده و پشتیبان** خروجی/ورودی JSON بگیر و پیکربندی سرور و ظاهر را با کد QR یا لینک اشتراک همان بخش منتقل کن. اگر سرور راه‌دور داری، در صفحهٔ ورود **حالت سرور ← سرور راه‌دور** را انتخاب و آدرسش را وارد کن.
 
-### دانلود نسخه‌های نصبی (وب، اندروید، ویندوز)
-از تب **Actions** ریپو، ورک‌فلوی **Release installers** را با **Run workflow** اجرا کنید؛ بعد از پایان هر سه جاب، فایل‌ها را از همان صفحه دانلود کنید: `zeuspanel-web.zip` برای وب، `ZeusPanel-android-debug.apk` برای اندروید و `ZeusPanel-Setup-*.exe` برای ویندوز. با پوش تگ نسخه (مثل `v1.1.0`) همین فایل‌ها در **Releases** هم منتشر می‌شوند. در اولین اجرای اپ اندروید/ویندوز، در صفحه ورود بخش **سرور** را باز و آدرس سرور خودتان را وارد کنید. میانبر **Ctrl+K** هم پالت فرمان (پرش به صفحه‌ها و جستجوی زنده) را باز می‌کند.
+برای اجرای توسعه‌ای، پس از اجرای Backend و Frontend و باز کردن `http://localhost:5173`، با ایمیل `admin@zeuspanel.example.com` و رمز تعیین‌شده در `backend/.env` وارد شوید. با آیکون زبان در نوار بالا، رابط به فارسی و **راست‌چین (RTL)** تغییر می‌کند.
+
+### دانلود و نصب روی همه‌چیز (اندروید، آیفون، ویندوز، مک، لینوکس، وب)
+از تب **Actions** ریپو، ورک‌فلوی **Release installers** را با **Run workflow** اجرا کنید؛ بعد از پایان جاب‌ها، فایل‌ها را همراه فایل‌های چک‌سام `.sha256` از همان صفحه دانلود کنید. با پوش تگ نسخه (مثل `v1.2.0`) همین فایل‌ها در **Releases** هم منتشر می‌شوند.
+
+- **اندروید:** فایل `ZeusPanel-android-debug.apk` را نصب کنید (امضای دیباگ؛ اجازهٔ نصب از منابع نامشخص لازم است).
+- **آیفون/آیپد:** نسخهٔ وب را در سافاری باز کنید ← **Share ← Add to Home Screen**. اپ کامل با سرور محلی نصب می‌شود و حساب توسعه‌دهندهٔ اپل لازم نیست. نسخهٔ نیتیو (IPA) نیازمند امضای اپل و TestFlight یا سایدلود است، برای همین IPA آزاد منتشر نمی‌شود؛ پروژهٔ iOS در CI با بیلد شبیه‌سازِ بدون امضا بررسی می‌شود.
+- **ویندوز:** نصاب `ZeusPanel-Setup-*.exe` را اجرا کنید (بدون امضا؛ در هشدار SmartScreen گزینهٔ «More info ← Run anyway»).
+- **مک:** فایل DMG متناسب با چیپ (`arm64` برای اپل سیلیکون، `x64` برای اینتل) را باز و اپ را به Applications بکشید (بدون امضا؛ اولین بار راست‌کلیک ← Open).
+- **لینوکس:** فایل AppImage را با `chmod +x` اجرایی و اجرا کنید، یا بستهٔ `.deb` را نصب کنید.
+- **وب:** فایل `zeuspanel-web.zip` را روی هر هاست استاتیک سرو کنید؛ به‌صورت PWA هم نصب می‌شود.
+
+میانبر **Ctrl+K** پالت فرمان (پرش به صفحه‌ها، جستجوی زنده، ساخت سریع محصول/سفارش/کاربر، تغییر پوسته و زبان، پشتیبان محلی) و کلید **؟** راهنمای میانبرها را باز می‌کند.
 
 ## License
 Released under the [MIT License](LICENSE).

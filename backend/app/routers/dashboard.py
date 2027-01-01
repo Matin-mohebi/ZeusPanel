@@ -64,3 +64,19 @@ def export_csv(date_from: str | None = None, date_to: str | None = None, db: Ses
         writer.writerow([o.order_number, o.customer.email if o.customer else "", o.status, float(o.total), sum(i.quantity for i in o.items), o.created_at.isoformat()])
     buf.seek(0)
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=zeuspanel-orders-report.csv"})
+
+@router.get("/activities")
+def activities(q: str = "", page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100), db: Session = Depends(get_db), _: User = Depends(require_permissions("dashboard:read"))):
+    """Paginated audit history (parity with the local-mode engine)."""
+    from sqlalchemy import or_
+    from app.services.common import paginate
+    query = db.query(Activity, User.name).outerjoin(User, Activity.actor_user_id == User.id)
+    if q:
+        like = f"%{q}%"
+        query = query.filter(or_(Activity.detail.ilike(like), Activity.action.ilike(like), Activity.entity.ilike(like)))
+    total = query.count()
+    rows = query.order_by(Activity.created_at.desc(), Activity.id.desc()).offset((page - 1) * page_size).limit(page_size).all()
+    from math import ceil
+    return {"items": [{"id": a.id, "action": a.action, "entity": a.entity, "entity_id": a.entity_id,
+                       "detail": a.detail, "actor_name": name, "created_at": a.created_at.isoformat()} for a, name in rows],
+            "total": total, "page": page, "pages": max(1, ceil(total / page_size)) if total else 1}

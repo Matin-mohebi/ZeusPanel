@@ -31,7 +31,7 @@ async def lifespan(app: FastAPI):
     yield
 
 cfg = get_settings()
-app = FastAPI(title="ZeusPanel API", version="1.0.0", description="ZeusPanel REST API — Power Beyond Management", docs_url="/docs", openapi_url="/openapi.json", lifespan=lifespan)
+app = FastAPI(title="ZeusPanel API", version="1.2.0", description="ZeusPanel REST API — Power Beyond Management", docs_url="/docs", openapi_url="/openapi.json", lifespan=lifespan)
 app.add_middleware(RateLimitMiddleware, limit=60, window_seconds=60)
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(CORSMiddleware, allow_origins=cfg.cors_list, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])

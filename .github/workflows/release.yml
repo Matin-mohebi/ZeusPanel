@@ -27,6 +27,7 @@ permissions:
   contents: write
 
 env:
+  DEBUG: electron-builder
   VITE_API_URL: ${{ inputs.api_url || '' }}
 
 jobs:
@@ -72,7 +73,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       # The Android project is generated here (not committed) so the repo

@@ -50,7 +50,7 @@
     "vite": "^6.0.3",
     "vitest": "^2.1.8"
   },
-  "description": "ZeusPanel \u2014 bilingual admin dashboard (Web, Android, iPhone, Windows, macOS, Linux)",
+  "description": "ZeusPanel — bilingual admin dashboard (Web, Android, iPhone, Windows, macOS, Linux)",
   "build": {
     "appId": "com.zeuspanel.app",
     "productName": "ZeusPanel",
@@ -92,7 +92,9 @@
         }
       ],
       "category": "public.app-category.business",
-      "artifactName": "ZeusPanel-${version}-${arch}.${ext}"
+      "artifactName": "ZeusPanel-${version}-${arch}.${ext}",
+      "identity": "-",
+      "hardenedRuntime": false
     },
     "dmg": {
       "title": "ZeusPanel ${version}"
